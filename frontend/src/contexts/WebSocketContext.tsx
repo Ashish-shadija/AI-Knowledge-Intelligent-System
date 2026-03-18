@@ -64,8 +64,15 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
     }
 
     // Initialize native WebSocket connection
-    const wsUrl = process.env.REACT_APP_WS_URL || 'ws://localhost:8002';
-    const fullWsUrl = `${wsUrl}/ws/${clientId}`;
+    const API_URL = process.env.REACT_APP_API_URL || '';
+    const wsUrl = process.env.REACT_APP_WS_URL || (API_URL ? API_URL.replace('http', 'ws') : '');
+    const fullWsUrl = wsUrl ? `${wsUrl}/ws/${clientId}` : '';
+    
+    if (!fullWsUrl) {
+      console.warn('WebSocket URL could not be determined. Connection will not be attempted.');
+      setConnectionStatus('disconnected');
+      return;
+    }
     
     console.log(`Attempting WebSocket connection to: ${fullWsUrl} (Attempt ${reconnectAttempts + 1})`);
     setConnectionStatus('connecting');
