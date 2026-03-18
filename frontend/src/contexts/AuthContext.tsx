@@ -2,10 +2,6 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_API_URL || '';
-const wsUrl = process.env.REACT_APP_WS_URL || (API_URL ? API_URL.replace('http', 'ws') : '');
-if (!wsUrl && process.env.NODE_ENV === 'production') {
-  console.warn('REACT_APP_WS_URL is not defined in production. WebSocket connection will fail.');
-}
 if (!API_URL && process.env.NODE_ENV === 'production') {
   console.warn('REACT_APP_API_URL is not defined in production. API calls may fail.');
 }
