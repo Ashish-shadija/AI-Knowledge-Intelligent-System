@@ -77,37 +77,9 @@ async def lifespan(app: FastAPI):
     # Initialize document processor
     await document_processor.initialize()
     
-    # Load existing processed documents into vector store
-    try:
-        logger.info("Loading existing documents into search engine...")
-        documents = await db_manager.get_documents(status='processed', limit=1000)
-        logger.info(f"Found {len(documents)} processed documents to index")
-        
-        for doc in documents:
-            try:
-                # Find document file
-                from pathlib import Path
-                file_path = Path(doc.file_path)
-                if not file_path.exists():
-                    file_path = Path("data") / doc.file_path
-                if not file_path.exists():
-                    logger.warning(f"Document file not found: {doc.filename}")
-                    continue
-                
-                # Process and index
-                document_data = await document_processor.process_document(str(file_path), doc)
-                await search_engine.index_document(document_data)
-                logger.info(f"Indexed {doc.filename} ({len(document_data['chunks'])} chunks)")
-                
-            except Exception as e:
-                logger.error(f"Failed to index {doc.filename}: {e}")
-        
-        # Log indexing stats
-        if hasattr(search_engine, '_mock_documents'):
-            logger.info(f"Total chunks indexed: {len(search_engine._mock_documents)}")
-        
-    except Exception as e:
-        logger.error(f"Failed to load existing documents: {e}")
+    # Skip pre-loading documents into vector store at startup to save memory on Render Free Tier
+    # (Documents will be indexed lazily or on demand)
+    logger.info("Skipping document pre-indexing at startup to conserve memory")
     
     logger.info("System initialization complete")
     yield

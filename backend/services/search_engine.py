@@ -26,8 +26,20 @@ class SearchEngine:
         self.embedding_model = None
         self.model_name = settings.embedding_model
         
+    def _get_model(self):
+        """Lazy load the embedding model to save memory"""
+        if self.embedding_model is None:
+            try:
+                logger.info(f"Loading embedding model: {self.model_name}")
+                self.embedding_model = SentenceTransformer(self.model_name)
+                logger.info("Embedding model loaded successfully")
+            except Exception as e:
+                logger.error(f"Failed to load embedding model: {e}")
+                raise RuntimeError("Could not load embedding model due to memory limits.")
+        return self.embedding_model
+
     async def initialize(self):
-        """Initialize vector database and embedding model"""
+        """Initialize vector database and skip pre-loading model to save memory"""
         try:
             # Create database directory
             self.db_path.mkdir(parents=True, exist_ok=True)
@@ -38,10 +50,8 @@ class SearchEngine:
             self._mock_documents = {}
             logger.warning("Using mock vector database - ChromaDB not available")
             
-            # Load embedding model
-            self.embedding_model = SentenceTransformer(self.model_name)
-            
-            logger.info(f"Search engine initialized with mock database")
+            # Loading of the model is now deferred to first use
+            logger.info("Search engine storage initialized (model loading deferred)")
             
         except Exception as e:
             logger.error(f"Search engine initialization failed: {e}")
@@ -441,7 +451,7 @@ class SearchEngine:
             # Use normalized batch encoding for better performance
             batch_embeddings = await loop.run_in_executor(
                 None,
-                lambda b=batch: self.embedding_model.encode(
+                lambda b=batch: self._get_model().encode(
                     b, 
                     show_progress_bar=False,
                     batch_size=min(len(b), 32),  # Internal batch size for the model
